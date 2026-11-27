@@ -1,0 +1,97 @@
+<svg
+    width="512"
+    height="512"
+    viewBox="0 0 512 512"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg">
+
+    <defs>
+        <linearGradient
+            id="shieldGradient"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%">
+            <stop offset="0%" stop-color="#2D4FB3"/>
+            <stop offset="100%" stop-color="#6388FF"/>
+        </linearGradient>
+
+        <linearGradient
+            id="bottomGradient"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%">
+            <stop offset="0%" stop-color="#7FA7FF"/>
+            <stop offset="100%"
+            stop-color="#4E6FF0"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Escudo -->
+
+    <path
+        d="
+        M96 48
+        H416
+        V360
+        L256 480
+        L96 360
+        Z
+        "
+        fill="url(#shieldGradient)"
+    />
+
+    <!-- Franja inferior -->
+
+    <path
+        d="
+        M96 300
+        L416 300
+        L416 360
+        L256 480
+        L96 360
+        Z
+        "
+        fill="url(#bottomGradient)"
+        opacity="0.9"
+    />
+
+    <!-- Círculo superior -->
+
+    <circle
+        cx="120"
+        cy="72"
+        r="32"
+        fill="#E6F0EC"
+        stroke="#1D2240"
+        stroke-width="6"
+    />
+
+    <!-- AFP -->
+
+    <text
+        x="256"
+        y="235"
+        text-anchor="middle"
+        font-family="Arial"
+        font-size="110"
+        font-weight="900"
+        fill="#171C4E">
+        AFP
+    </text>
+
+    <!-- FINANZAS -->
+
+    <text
+        x="256"
+        y="295"
+        text-anchor="middle"
+        font-family="Arial"
+        font-size="44"
+        font-weight="700"
+        fill="#E6F0EC">
+        FINANZAS
+    </text>
+
+</svg>
