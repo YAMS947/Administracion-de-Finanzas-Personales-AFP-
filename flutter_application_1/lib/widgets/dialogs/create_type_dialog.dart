@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../../repositories/type_repository.dart';
@@ -23,17 +24,16 @@ class CreateTypeDialog extends StatefulWidget {
       _CreateTypeDialogState();
 }
 
-class _CreateTypeDialogState
-    extends State<CreateTypeDialog> {
-  final TextEditingController
-      nameController =
+class _CreateTypeDialogState extends State<CreateTypeDialog> {
+  final TextEditingController nameController =
       TextEditingController();
 
-  final repository = TypeRepository();
+  final TypeRepository repository = TypeRepository();
 
   String? selectedColor;
+  bool isSaving = false;
 
-  final colors = [
+  final List<String> colors = [
     'F44336',
     'E91E63',
     '9C27B0',
@@ -48,99 +48,107 @@ class _CreateTypeDialogState
     'FF9800',
   ];
 
+  @override
+  void dispose() {
+    nameController.dispose();
+    super.dispose();
+  }
+
   Future<void> saveType() async {
-    final name =
-        nameController.text.trim();
+    final name = nameController.text.trim();
 
     if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Escribe el nombre del tipo de ingreso.'),
+        ),
+      );
       return;
     }
 
     if (selectedColor == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecciona un color.'),
+        ),
+      );
       return;
     }
 
-    await repository.createType(
-      mode: widget.mode,
-      userId: widget.userId,
-      name: name,
-      color: selectedColor!,
-    );
+    if (isSaving) return;
 
-    if (mounted) {
-      Navigator.pop(
-        context,
-        true,
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      await repository.createType(
+        mode: widget.mode,
+        userId: widget.userId,
+        name: name,
+        color: selectedColor!,
       );
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al guardar: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor:
-          AppColors.secondaryContainer,
-
+      backgroundColor: AppColors.secondaryContainer,
       content: SizedBox(
         width: 300,
-
         child: Column(
-          mainAxisSize:
-              MainAxisSize.min,
-
+          mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller:
-                  nameController,
-
-              style:
-                  AppTextStyles.regular,
-
-              decoration:
-                  const InputDecoration(
-                labelText:
-                    'Concept',
+              controller: nameController,
+              style: AppTextStyles.regular,
+              decoration: const InputDecoration(
+                labelText: 'Concept',
               ),
             ),
 
-            const SizedBox(
-              height: 20,
-            ),
+            const SizedBox(height: 20),
 
             Wrap(
               spacing: 10,
               runSpacing: 10,
-
-              children:
-                  colors.map((hex) {
+              children: colors.map((hex) {
                 return GestureDetector(
                   onTap: () {
                     setState(() {
-                      selectedColor =
-                          hex;
+                      selectedColor = hex;
                     });
                   },
-
                   child: Container(
                     width: 36,
                     height: 36,
-
-                    decoration:
-                        BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Color(
-                        int.parse(
-                          '0xFF$hex',
-                        ),
+                        int.parse('0xFF$hex'),
                       ),
-
-                      border:
-                          Border.all(
-                        color: selectedColor ==
-                                hex
-                            ? Colors
-                                .black
-                            : Colors
-                                .transparent,
+                      border: Border.all(
+                        color: selectedColor == hex
+                            ? Colors.black
+                            : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -149,40 +157,27 @@ class _CreateTypeDialogState
               }).toList(),
             ),
 
-            const SizedBox(
-              height: 25,
-            ),
+            const SizedBox(height: 25),
 
             Row(
-              mainAxisAlignment:
-                  MainAxisAlignment
-                      .spaceBetween,
-
               children: [
                 Expanded(
-                  child:
-                      SecondaryButton(
+                  child: SecondaryButton(
                     text: 'Cancel',
-
-                    onPressed: () {
-                      Navigator.pop(
-                        context,
-                      );
-                    },
+                    onPressed: isSaving
+                        ? () {}
+                        : () {
+                            Navigator.pop(context);
+                          },
                   ),
                 ),
 
-                const SizedBox(
-                  width: 10,
-                ),
+                const SizedBox(width: 10),
 
                 Expanded(
-                  child:
-                      PrimaryButton(
-                    text: 'Confirm',
-
-                    onPressed:
-                        saveType,
+                  child: PrimaryButton(
+                    text: isSaving ? 'Saving...' : 'Confirm',
+                    onPressed: isSaving ? () {} : saveType,
                   ),
                 ),
               ],

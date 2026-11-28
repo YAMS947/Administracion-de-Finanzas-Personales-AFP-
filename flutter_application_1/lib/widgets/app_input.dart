@@ -5,6 +5,7 @@ class AppInput extends StatelessWidget {
   final TextEditingController controller;
   final bool readOnly;
   final VoidCallback? onTap;
+  final TextInputType keyboardType;
 
   const AppInput({
     super.key,
@@ -12,6 +13,7 @@ class AppInput extends StatelessWidget {
     required this.controller,
     this.readOnly = false,
     this.onTap,
+    this.keyboardType = TextInputType.text,
   });
 
   @override
@@ -25,33 +27,30 @@ class AppInput extends StatelessWidget {
           label,
           style: const TextStyle(
             fontFamily: 'Roboto',
-            fontWeight: FontWeight.w500, // Medium
+            fontWeight: FontWeight.w500,
             fontSize: 16,
             color: textColor,
           ),
         ),
-
         const SizedBox(height: 6),
-
         TextField(
           controller: controller,
           readOnly: readOnly,
           onTap: onTap,
+          keyboardType: keyboardType,
           style: const TextStyle(
             fontFamily: 'Roboto',
-            fontWeight: FontWeight.w400, // Regular
+            fontWeight: FontWeight.w400,
             fontSize: 18,
             color: textColor,
           ),
           decoration: const InputDecoration(
             filled: true,
             fillColor: Colors.white,
-
             contentPadding: EdgeInsets.symmetric(
               horizontal: 10,
               vertical: 12,
             ),
-
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.zero,
               borderSide: BorderSide(
@@ -59,7 +58,6 @@ class AppInput extends StatelessWidget {
                 width: 1,
               ),
             ),
-
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.zero,
               borderSide: BorderSide(
