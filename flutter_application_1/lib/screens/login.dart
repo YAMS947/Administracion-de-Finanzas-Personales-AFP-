@@ -18,6 +18,9 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
+  // true = pestaña Iniciar Sesión | false = pestaña Registrarse
+  bool _isLoginTab = true;
+
   final TextEditingController _userController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _registerUserController = TextEditingController();
@@ -34,20 +37,17 @@ class _LoginState extends State<Login> {
     super.dispose();
   }
 
+  void _switchTab(bool toLogin) {
+    setState(() {
+      _isLoginTab = toLogin;
+    });
+  }
+
   void _handleConfirm() {
-    final loginUser = _userController.text.trim();
-    final loginPassword = _passwordController.text;
+    if (_isLoginTab) {
+      final loginUser = _userController.text.trim();
+      final loginPassword = _passwordController.text;
 
-    final regUser = _registerUserController.text.trim();
-    final regPassword = _registerPasswordController.text;
-    final repeatPassword = _repeatPasswordController.text;
-
-    final hasLoginInput = loginUser.isNotEmpty || loginPassword.isNotEmpty;
-    final hasRegisterInput =
-        regUser.isNotEmpty || regPassword.isNotEmpty || repeatPassword.isNotEmpty;
-
-    // Caso 1: Llenó Iniciar Sesión
-    if (hasLoginInput && !hasRegisterInput) {
       if (loginUser.isEmpty || loginPassword.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -63,47 +63,30 @@ class _LoginState extends State<Login> {
       return;
     }
 
-    // Caso 2: Llenó Registrarse
-    if (hasRegisterInput && !hasLoginInput) {
-      if (regUser.isEmpty || regPassword.isEmpty || repeatPassword.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Completa todos los campos de Registrarse'),
-          ),
-        );
-        return;
-      }
+    final regUser = _registerUserController.text.trim();
+    final regPassword = _registerPasswordController.text;
+    final repeatPassword = _repeatPasswordController.text;
 
-      if (regPassword != repeatPassword) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Las contraseñas no coinciden'),
-          ),
-        );
-        return;
-      }
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Usuario $regUser registrado correctamente')),
-      );
-      return;
-    }
-
-    // Caso 3: Llenó ambos bloques al mismo tiempo
-    if (hasLoginInput && hasRegisterInput) {
+    if (regUser.isEmpty || regPassword.isEmpty || repeatPassword.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Usa solo Iniciar Sesión o solo Registrarse a la vez'),
+          content: Text('Completa todos los campos de Registrarse'),
         ),
       );
       return;
     }
 
-    // Caso 4: Todo vacío
+    if (regPassword != repeatPassword) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Las contraseñas no coinciden'),
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Completa los campos para iniciar sesión o registrarte'),
-      ),
+      SnackBar(content: Text('Usuario $regUser registrado correctamente')),
     );
   }
 
@@ -134,50 +117,89 @@ class _LoginState extends State<Login> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Text(
-                          'Iniciar Sesión',
-                          style: AppTextStyles.bold.copyWith(
-                            fontSize: 24,
-                            color: AppColors.titleText,
+                      // Selector para cambiar entre Iniciar Sesión y Registrarse
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _switchTab(true),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _isLoginTab
+                                    ? AppColors.addColor
+                                    : AppColors.secondaryContainer,
+                                foregroundColor: _isLoginTab
+                                    ? AppColors.principalContainer
+                                    : AppColors.titleText,
+                              ),
+                              child: const Text('Iniciar Sesión'),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      AppInput(
-                        label: 'Usuario',
-                        controller: _userController,
-                      ),
-                      const SizedBox(height: 14),
-                      AppInput(
-                        label: 'Contraseña',
-                        controller: _passwordController,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _switchTab(false),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: !_isLoginTab
+                                    ? AppColors.addColor
+                                    : AppColors.secondaryContainer,
+                                foregroundColor: !_isLoginTab
+                                    ? AppColors.principalContainer
+                                    : AppColors.titleText,
+                              ),
+                              child: const Text('Registrarse'),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 24),
-                      Center(
-                        child: Text(
-                          'Registrarse',
-                          style: AppTextStyles.bold.copyWith(
-                            fontSize: 20,
-                            color: AppColors.titleText,
+
+                      if (_isLoginTab) ...[
+                        Center(
+                          child: Text(
+                            'Iniciar Sesión',
+                            style: AppTextStyles.bold.copyWith(
+                              fontSize: 24,
+                              color: AppColors.titleText,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      AppInput(
-                        label: 'Usuario',
-                        controller: _registerUserController,
-                      ),
-                      const SizedBox(height: 14),
-                      AppInput(
-                        label: 'Contraseña',
-                        controller: _registerPasswordController,
-                      ),
-                      const SizedBox(height: 14),
-                      AppInput(
-                        label: 'Repetir Contraseña',
-                        controller: _repeatPasswordController,
-                      ),
+                        const SizedBox(height: 20),
+                        AppInput(
+                          label: 'Usuario',
+                          controller: _userController,
+                        ),
+                        const SizedBox(height: 14),
+                        AppInput(
+                          label: 'Contraseña',
+                          controller: _passwordController,
+                        ),
+                      ] else ...[
+                        Center(
+                          child: Text(
+                            'Registrarse',
+                            style: AppTextStyles.bold.copyWith(
+                              fontSize: 20,
+                              color: AppColors.titleText,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        AppInput(
+                          label: 'Usuario',
+                          controller: _registerUserController,
+                        ),
+                        const SizedBox(height: 14),
+                        AppInput(
+                          label: 'Contraseña',
+                          controller: _registerPasswordController,
+                        ),
+                        const SizedBox(height: 14),
+                        AppInput(
+                          label: 'Repetir Contraseña',
+                          controller: _repeatPasswordController,
+                        ),
+                      ],
+
                       const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,

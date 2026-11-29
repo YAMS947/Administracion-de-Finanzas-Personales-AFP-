@@ -9,6 +9,7 @@ import '../widgets/app_date_picker.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
 import '../services/dummy_session_service.dart';
+import 'principal.dart';
 
 class Budgets extends StatefulWidget {
   const Budgets({super.key});
@@ -50,11 +51,10 @@ class _BudgetsState extends State<Budgets> {
   }
 
   void _handleCancel() {
-    _conceptController.clear();
-    _amountController.clear();
-    setState(() {
-      _durationDate = null;
-    });
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const Principal()),
+    );
   }
 
   @override
