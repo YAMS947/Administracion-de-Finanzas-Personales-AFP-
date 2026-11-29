@@ -1,7 +1,6 @@
 import 'session_service.dart';
 
-class DummySessionService
-    implements SessionService {
+class DummySessionService implements SessionService {
 
   @override
   Future<bool> hasSession() async {
@@ -10,6 +9,11 @@ class DummySessionService
 
   @override
   Future<String?> getUsername() async {
+    return null;
+  }
+
+  @override
+  Future<int?> getUserId() async {
     return null;
   }
 }

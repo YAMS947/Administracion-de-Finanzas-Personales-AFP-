@@ -2,7 +2,8 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
-  static final DatabaseHelper instance = DatabaseHelper._internal();
+  static final DatabaseHelper instance =
+      DatabaseHelper._internal();
 
   static Database? _database;
 
@@ -181,7 +182,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // TABLA DE NOTIFICACIONES
     await _createNotificationsTable(db);
   }
 
@@ -226,6 +226,92 @@ class DatabaseHelper {
       table,
       values,
     );
+  }
+
+  // REGISTRAR AHORRO Y APARTADO RECURRENTE
+  Future<int> insertSavings({
+    required String concepto,
+    required double meta,
+    required double apartadoAutomatico,
+    required int cantidadIntervalo,
+    required String unidadIntervalo,
+    required int usuarioId,
+  }) async {
+    final db = await database;
+
+    final fechaActual = DateTime.now();
+
+    late DateTime fechaSiguiente;
+
+    switch (unidadIntervalo) {
+      case 'Días':
+        fechaSiguiente = fechaActual.add(
+          Duration(days: cantidadIntervalo),
+        );
+        break;
+
+      case 'Semanas':
+        fechaSiguiente = fechaActual.add(
+          Duration(days: cantidadIntervalo * 7),
+        );
+        break;
+
+      case 'Quincenas':
+        fechaSiguiente = fechaActual.add(
+          Duration(days: cantidadIntervalo * 15),
+        );
+        break;
+
+      case 'Meses':
+        fechaSiguiente = DateTime(
+          fechaActual.year,
+          fechaActual.month + cantidadIntervalo,
+          fechaActual.day,
+        );
+        break;
+
+      case 'Años':
+        fechaSiguiente = DateTime(
+          fechaActual.year + cantidadIntervalo,
+          fechaActual.month,
+          fechaActual.day,
+        );
+        break;
+
+      default:
+        throw Exception(
+          'Unidad de tiempo no válida',
+        );
+    }
+
+    return await db.transaction((txn) async {
+      final ahorroId = await txn.insert(
+        'ahorros',
+        {
+          'concepto': concepto,
+          'meta': meta,
+          'cantidad_actual': 0,
+          'apartado_automatico': apartadoAutomatico,
+          'activo': 1,
+          'usuario_id': usuarioId,
+        },
+      );
+
+      await txn.insert(
+        'ahorro_recurrente',
+        {
+          'ahorro_id': ahorroId,
+          'cantidad': apartadoAutomatico,
+          'cantidad_intervalo': cantidadIntervalo,
+          'unidad_intervalo': unidadIntervalo,
+          'fecha_siguiente':
+              fechaSiguiente.toIso8601String(),
+          'activo': 1,
+        },
+      );
+
+      return ahorroId;
+    });
   }
 
   // SELECT
