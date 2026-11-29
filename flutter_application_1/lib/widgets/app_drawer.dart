@@ -1,9 +1,11 @@
+
 import 'package:flutter/material.dart';
 
 import '../screens/configuration.dart';
 import '../screens/login.dart';
 import '../screens/statistics.dart';
 import '../screens/administration.dart';
+import '../screens/notifications.dart';
 
 import '../theme/app_colors.dart';
 
@@ -24,8 +26,7 @@ class AppDrawer extends StatefulWidget {
       _AppDrawerState();
 }
 
-class _AppDrawerState
-    extends State<AppDrawer> {
+class _AppDrawerState extends State<AppDrawer> {
   String userText = 'Login';
 
   @override
@@ -37,14 +38,12 @@ class _AppDrawerState
 
   Future<void> loadUser() async {
     final hasSession =
-        await widget.sessionService
-            .hasSession();
+        await widget.sessionService.hasSession();
 
     if (!hasSession) return;
 
     final username =
-        await widget.sessionService
-            .getUsername();
+        await widget.sessionService.getUsername();
 
     if (username == null) return;
 
@@ -56,83 +55,78 @@ class _AppDrawerState
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor:
-          AppColors.secondaryContainer,
+      backgroundColor: AppColors.secondaryContainer,
 
       child: SafeArea(
         child: Padding(
-          padding:
-              const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
 
           child: Column(
             children: [
               AppDrawerButton(
                 text: 'Statistics',
-
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (_) =>
-                              const Statistics(),
+                      builder: (_) => const Statistics(),
                     ),
                   );
                 },
               ),
 
-              const SizedBox(
-                height: 16,
-              ),
+              const SizedBox(height: 16),
 
               AppDrawerButton(
                 text: 'Administration',
-
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (_) =>
-                              const Administration(),
+                      builder: (_) => const Administration(),
                     ),
                   );
                 },
               ),
 
-              const SizedBox(
-                height: 16,
+              const SizedBox(height: 16),
+
+              // NOTIFICATIONS
+              AppDrawerButton(
+                text: 'Notifications',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const Notifications(),
+                    ),
+                  );
+                },
               ),
+
+              const SizedBox(height: 16),
 
               AppDrawerButton(
                 text: userText,
-
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (_) =>
-                              const Login(),
+                      builder: (_) => const Login(),
                     ),
                   );
                 },
               ),
 
-              const SizedBox(
-                height: 16,
-              ),
+              const SizedBox(height: 16),
 
               AppDrawerButton(
                 text: 'Configuration',
-
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (_) =>
-                              const Configuration(),
+                      builder: (_) => const Configuration(),
                     ),
                   );
                 },
