@@ -23,16 +23,21 @@ class AppInput extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Roboto',
-            fontWeight: FontWeight.w500,
-            fontSize: 16,
-            color: textColor,
+        if (label.isNotEmpty) ...[
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Roboto',
+              fontWeight: FontWeight.w500,
+              fontSize: 16,
+              color: textColor,
+            ),
           ),
-        ),
-        const SizedBox(height: 6),
+
+          const SizedBox(
+            height: 6,
+          ),
+        ],
         TextField(
           controller: controller,
           readOnly: readOnly,

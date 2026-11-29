@@ -39,7 +39,7 @@ class _FloatingAddButtonState
         children: [
           if (isOpen)
             Positioned(
-              bottom: 76,
+              bottom: 75,
               right: 0,
               child: Container(
                 width: 250,
@@ -56,25 +56,25 @@ class _FloatingAddButtonState
                   children: [
                     _buildMenuButton(
                       context,
-                      text: 'Income',
+                      text: 'Ingreso',
                       screen: const Income(),
                     ),
                     const SizedBox(height: 15),
                     _buildMenuButton(
                       context,
-                      text: 'Expense',
+                      text: 'Gasto',
                       screen: const Expenses(),
                     ),
                     const SizedBox(height: 15),
                     _buildMenuButton(
                       context,
-                      text: 'Savings',
+                      text: 'Ahorro',
                       screen: const Savings(),
                     ),
                     const SizedBox(height: 15),
                     _buildMenuButton(
                       context,
-                      text: 'Budget',
+                      text: 'Presupuesto',
                       screen: const Budgets(),
                     ),
                   ],
