@@ -28,16 +28,18 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onConfigure: (db) async {
         await db.execute(
           'PRAGMA foreign_keys = ON',
         );
       },
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
+  // CREAR TABLAS
   Future<void> _onCreate(
     Database db,
     int version,
@@ -178,6 +180,39 @@ class DatabaseHelper {
           REFERENCES usuarios(id)
       )
     ''');
+
+    // TABLA DE NOTIFICACIONES
+    await _createNotificationsTable(db);
+  }
+
+  // ACTUALIZAR BASE DE DATOS
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createNotificationsTable(db);
+    }
+  }
+
+  // CREAR TABLA DE NOTIFICACIONES
+  Future<void> _createNotificationsTable(
+    Database db,
+  ) async {
+    await db.execute('''
+      CREATE TABLE notificaciones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        titulo TEXT NOT NULL,
+        mensaje TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        fecha TIMESTAMP NOT NULL,
+        leida INTEGER NOT NULL DEFAULT 0,
+        usuario_id INTEGER NOT NULL,
+        FOREIGN KEY(usuario_id)
+          REFERENCES usuarios(id)
+      )
+    ''');
   }
 
   // INSERT
@@ -255,9 +290,9 @@ class DatabaseHelper {
 
   // CONSULTA LIBRE
   Future<List<Map<String, dynamic>>> rawQuery(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
     final db = await database;
 
     return await db.rawQuery(
@@ -268,9 +303,9 @@ class DatabaseHelper {
 
   // INSERT LIBRE
   Future<int> rawInsert(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
     final db = await database;
 
     return await db.rawInsert(
@@ -281,9 +316,9 @@ class DatabaseHelper {
 
   // UPDATE LIBRE
   Future<int> rawUpdate(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
     final db = await database;
 
     return await db.rawUpdate(
@@ -294,9 +329,9 @@ class DatabaseHelper {
 
   // DELETE LIBRE
   Future<int> rawDelete(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
     final db = await database;
 
     return await db.rawDelete(
@@ -305,9 +340,12 @@ class DatabaseHelper {
     );
   }
 
+  // CERRAR BASE DE DATOS
   Future<void> close() async {
     final db = await database;
 
     await db.close();
+
+    _database = null;
   }
 }

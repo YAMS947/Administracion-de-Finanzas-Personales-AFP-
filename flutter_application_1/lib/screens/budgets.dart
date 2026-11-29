@@ -51,11 +51,6 @@ class _BudgetsState extends State<Budgets> {
   }
 
   void _handleCancel() {
-    _conceptController.clear();
-    _amountController.clear();
-    setState(() {
-      _durationDate = null;
-    });
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => const Principal()),
