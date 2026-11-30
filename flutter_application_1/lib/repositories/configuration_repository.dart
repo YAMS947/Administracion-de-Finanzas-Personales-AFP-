@@ -3,6 +3,34 @@ import '../models/configuration_model.dart';
 
 class ConfigurationRepository {
 
+  Future<void>
+      createDefaultConfiguration(
+    int userId,
+  ) async {
+
+    await DatabaseHelper.instance
+        .insert(
+      'configuracion',
+      {
+
+        'usuario_id':
+            userId,
+
+        'notificar_ingresos':
+            1,
+
+        'notificar_gastos':
+            1,
+
+        'notificar_ahorros':
+            1,
+
+        'notificar_presupuestos':
+            1,
+      },
+    );
+  }
+
   Future<ConfigurationModel?>
       getConfiguration(
     int userId,

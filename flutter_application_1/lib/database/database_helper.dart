@@ -178,6 +178,15 @@ class DatabaseHelper {
           REFERENCES usuarios(id)
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE sesion (
+        id INTEGER PRIMARY KEY,
+        usuario_id INTEGER NOT NULL
+        FOREIGN KEY(usuario_id)
+          REFERENCES usuarios(id)
+      );
+    ''');
   }
 
   // INSERT
