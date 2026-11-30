@@ -7,13 +7,34 @@ import '../widgets/app_header.dart';
 import '../widgets/app_footer.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/floating_add_button.dart';
+import '../widgets/app_input.dart';
+import '../widgets/recent_items_section.dart';
 
 import '../services/dummy_session_service.dart';
 
-class Principal extends StatelessWidget {
+class Principal extends StatefulWidget {
   const Principal({
     super.key,
   });
+
+  @override
+  State<Principal> createState() => _PrincipalState();
+}
+
+class _PrincipalState extends State<Principal> {
+
+  final TextEditingController dineroController =
+  TextEditingController(text: '\$0.00');
+
+  final TextEditingController gastosController =
+  TextEditingController(text: '\$0.00');
+
+  @override
+  void dispose() {
+    dineroController.dispose();
+    gastosController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,12 +92,33 @@ class Principal extends StatelessWidget {
                           const SizedBox(
                             height: 24,
                           ),
+// Dinero actual
+                          AppInput(
+                            label: 'Dinero Actual',
+                            controller: dineroController,
+                            readOnly: true,
+                          ),
 
-                          // Dinero actual
+                          const SizedBox(
+                            height: 20,
+                          ),
 
-                          // Gastos de hoy
+// Gastos de hoy
+                          AppInput(
+                            label: 'Gastos De Hoy',
+                            controller: gastosController,
+                            readOnly: true,
+                          ),
+
+                          const SizedBox(
+                            height: 20,
+                          ),
 
                           // Movimientos recientes
+                          const RecentItemsSection(
+                            title: 'Movimientos Recientes',
+                            items: [],
+                          ),
 
                         ],
                       ),

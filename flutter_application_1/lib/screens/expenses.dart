@@ -6,12 +6,41 @@ import '../widgets/app_header.dart';
 import '../widgets/app_footer.dart';
 import '../widgets/app_drawer.dart';
 
+// Nuevos widgets
+import '../widgets/app_input.dart';
+import '../widgets/primary_button.dart';
+import '../widgets/secondary_button.dart';
+import '../widgets/periodic_income_selector.dart';
+import '../widgets/type_selector.dart';
+
 import '../services/dummy_session_service.dart';
 
-class Expenses extends StatelessWidget {
+class Expenses extends StatefulWidget {
   const Expenses({
     super.key,
   });
+
+  @override
+  State<Expenses> createState() => _ExpensesState();
+}
+
+class _ExpensesState extends State<Expenses> {
+
+  // Usuario de prueba
+  final int userId = 1;
+
+  final TextEditingController conceptoController =
+  TextEditingController();
+
+  final TextEditingController cantidadController =
+  TextEditingController();
+
+  @override
+  void dispose() {
+    conceptoController.dispose();
+    cantidadController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,12 +49,11 @@ class Expenses extends StatelessWidget {
 
       drawer: AppDrawer(
         sessionService:
-            DummySessionService(),
+        DummySessionService(),
       ),
 
       body: Builder(
         builder: (context) {
-
           return Column(
             children: [
 
@@ -37,9 +65,9 @@ class Expenses extends StatelessWidget {
               ),
 
               Expanded(
-                child: Padding(
+                child: SingleChildScrollView(
                   padding:
-                      const EdgeInsets.all(24),
+                  const EdgeInsets.all(24),
 
                   child: Column(
                     children: [
@@ -49,11 +77,11 @@ class Expenses extends StatelessWidget {
                           'Registrar Gasto',
 
                           style:
-                              AppTextStyles.bold.copyWith(
+                          AppTextStyles.bold.copyWith(
                             fontSize: 24,
 
                             color:
-                                AppColors.titleText,
+                            AppColors.titleText,
                           ),
                         ),
                       ),
@@ -62,8 +90,59 @@ class Expenses extends StatelessWidget {
                         height: 24,
                       ),
 
-                      // Contenido
+                      AppInput(
+                        label: 'Concepto Del Gasto',
+                        controller: conceptoController,
+                      ),
 
+                      const SizedBox(
+                        height: 20,
+                      ),
+
+                      AppInput(
+                        label: 'Cantidad Del Gasto',
+                        controller: cantidadController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+
+                      const SizedBox(
+                        height: 20,
+                      ),
+                      const PeriodicIncomeSelector(
+                        label: 'Gasto Periódico',
+                      ),
+
+                      const SizedBox(
+                        height: 20,
+                      ),
+
+                      TypeSelector(
+                        label: 'Tipo De Gasto',
+                        userId: userId,
+                        mode: TypeSelectorMode.expense,
+                      ),
+
+                      const SizedBox(
+                        height: 20,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          PrimaryButton(
+                            text: 'Confirmar',
+                            onPressed: () {},
+                          ),
+
+                          SecondaryButton(
+                            text: 'Cancelar',
+                            onPressed: () {
+                              Navigator.pop(context);
+                            },
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
