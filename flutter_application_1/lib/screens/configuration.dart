@@ -27,7 +27,7 @@ class _ConfigurationState extends State<Configuration> {
   // NOTIFICACIONES
   bool ingresos = false;
   bool gastos = false;
-  bool ahorros = true;
+  bool ahorros = false;
   bool presupuestos = false;
 
   // CANCELAR
