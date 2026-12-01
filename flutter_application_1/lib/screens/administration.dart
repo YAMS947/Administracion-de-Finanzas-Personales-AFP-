@@ -8,163 +8,133 @@ import '../widgets/app_footer.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/recent_items_section.dart';
 
+import '../services/administration_service.dart';
 import '../services/dummy_session_service.dart';
 
 import '../models/record_list_item.dart';
 import '../models/record_section.dart';
 
-class Administration extends StatelessWidget {
+class Administration extends StatefulWidget {
+  final int userId;
+
   const Administration({
     super.key,
+    this.userId = 1,
   });
 
-  List<RecordListItem> loadRecentItems(
-    RecordSection section,
-  ) {
-    return [
-      RecordListItem(
-        id: 1,
-        concept:
-            'Oxxo Hidalgo Constitución Av Nte 35000 144',
-        amount: 300.00,
-        section: section,
-      ),
+  @override
+  State<Administration> createState() => _AdministrationState();
+}
 
-      RecordListItem(
-        id: 2,
-        concept: 'Registro 2',
-        amount: 0,
-        section: section,
-      ),
+class _AdministrationState extends State<Administration> {
+  final AdministrationService _administrationService = AdministrationService();
 
-      RecordListItem(
-        id: 3,
-        concept: 'Registro 3',
-        amount: 0,
-        section: section,
-      ),
+  Map<RecordSection, List<RecordListItem>> _sectionsData = {
+    RecordSection.expenses: const [],
+    RecordSection.incomes: const [],
+    RecordSection.savings: const [],
+    RecordSection.budgets: const [],
+  };
 
-      RecordListItem(
-        id: 4,
-        concept: 'Registro 4',
-        amount: 0,
-        section: section,
-      ),
-    ];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSections();
+  }
+
+  Future<void> _loadSections() async {
+    try {
+      final data = await _administrationService.loadAllSections(
+        userId: widget.userId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _sectionsData = data;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudieron cargar los movimientos.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-
+ 
     return Scaffold(
-      backgroundColor:
-          AppColors.background,
-
+      backgroundColor: AppColors.background,
       drawer: AppDrawer(
-        sessionService:
-            DummySessionService(),
+        sessionService: DummySessionService(),
       ),
-
+ 
       body: Builder(
         builder: (context) {
-
+ 
           return Column(
             children: [
-
+ 
               AppHeader(
                 onMenuPressed: () {
-                  Scaffold.of(context)
-                      .openDrawer();
+                  Scaffold.of(context).openDrawer();
                 },
               ),
-
+ 
               Expanded(
-                child:
-                    SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.all(
-                    24,
-                  ),
-
-                  child: Column(
-                    children: [
-
-                      Center(
-                        child: Text(
-                          'Administrar Movimientos',
-
-                          style:
-                              AppTextStyles.bold
-                                  .copyWith(
-                            fontSize: 24,
-
-                            color: AppColors
-                                .titleText,
-                          ),
+                child: _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            Center(
+                              child: Text(
+                                'Administrar Movimientos',
+                                style: AppTextStyles.bold.copyWith(
+                                  fontSize: 24,
+                                  color: AppColors.titleText,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            RecentItemsSection(
+                              title: 'Gastos',
+                              items: _sectionsData[RecordSection.expenses] ??
+                                  const [],
+                            ),
+                            const SizedBox(height: 32),
+                            RecentItemsSection(
+                              title: 'Ingresos',
+                              items: _sectionsData[RecordSection.incomes] ??
+                                  const [],
+                            ),
+                            const SizedBox(height: 32),
+                            RecentItemsSection(
+                              title: 'Ahorros',
+                              items: _sectionsData[RecordSection.savings] ??
+                                  const [],
+                            ),
+                            const SizedBox(height: 32),
+                            RecentItemsSection(
+                              title: 'Presupuestos',
+                              items: _sectionsData[RecordSection.budgets] ??
+                                  const [],
+                            ),
+                          ],
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 24,
-                      ),
-
-                      RecentItemsSection(
-                        title: 'Gastos',
-
-                        items:
-                            loadRecentItems(
-                          RecordSection
-                              .expenses,
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 32,
-                      ),
-
-                      RecentItemsSection(
-                        title: 'Ingresos',
-
-                        items:
-                            loadRecentItems(
-                          RecordSection
-                              .incomes,
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 32,
-                      ),
-
-                      RecentItemsSection(
-                        title: 'Ahorros',
-
-                        items:
-                            loadRecentItems(
-                          RecordSection
-                              .savings,
-                        ),
-                      ),
-
-                      const SizedBox(
-                        height: 32,
-                      ),
-
-                      RecentItemsSection(
-                        title:
-                            'Presupuestos',
-
-                        items:
-                            loadRecentItems(
-                          RecordSection
-                              .budgets,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
-
+ 
               const AppFooter(),
             ],
           );

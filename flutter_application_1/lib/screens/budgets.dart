@@ -8,20 +8,29 @@ import '../widgets/app_input.dart';
 import '../widgets/app_date_picker.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
+import '../services/budget_service.dart';
 import '../services/dummy_session_service.dart';
 import 'principal.dart';
 
 class Budgets extends StatefulWidget {
-  const Budgets({super.key});
+  final int userId;
+
+  const Budgets({
+    super.key,
+    this.userId = 1,
+  });
 
   @override
   State<Budgets> createState() => _BudgetsState();
 }
 
 class _BudgetsState extends State<Budgets> {
+  final BudgetService _budgetService = BudgetService();
+
   final TextEditingController _conceptController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   DateTime? _durationDate;
+  bool _isSaving = false;
 
   @override
   void dispose() {
@@ -30,24 +39,69 @@ class _BudgetsState extends State<Budgets> {
     super.dispose();
   }
 
-  void _handleConfirm() {
+  Future<void> _handleConfirm() async {
+    if (_isSaving) return;
+
     final concept = _conceptController.text.trim();
     final amount = _amountController.text.trim();
 
     if (concept.isEmpty || amount.isEmpty || _durationDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Completa Concepto, Cantidad y Duración del Presupuesto'),
+          content: Text(
+            'Completa Concepto, Cantidad y Duración del Presupuesto',
+          ),
         ),
       );
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Presupuesto "$concept" registrado'),
-      ),
-    );
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      await _budgetService.createBudgetFromDuration(
+        userId: widget.userId,
+        concepto: concept,
+        cantidadTexto: amount,
+        durationDate: _durationDate!,
+      );
+
+      if (!mounted) return;
+
+      _conceptController.clear();
+      _amountController.clear();
+      setState(() {
+        _durationDate = null;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Presupuesto "$concept" registrado'),
+        ),
+      );
+    } on ArgumentError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message.toString()),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo registrar el presupuesto'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   void _handleCancel() {
@@ -110,7 +164,7 @@ class _BudgetsState extends State<Budgets> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           PrimaryButton(
-                            text: 'Confirmar',
+                            text: _isSaving ? 'Guardando...' : 'Confirmar',
                             onPressed: _handleConfirm,
                           ),
                           const SizedBox(width: 16),
