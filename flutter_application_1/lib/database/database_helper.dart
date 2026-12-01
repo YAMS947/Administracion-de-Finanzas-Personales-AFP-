@@ -29,7 +29,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
 
       onConfigure: (db) async {
         await db.execute(
@@ -211,7 +211,7 @@ class DatabaseHelper {
     int newVersion,
   ) async {
 
-    if (oldVersion < 2) {
+    if (oldVersion < 3) {
       await _createSessionTable(db);
     }
   }

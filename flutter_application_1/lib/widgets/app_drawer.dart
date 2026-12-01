@@ -44,7 +44,7 @@ class _AppDrawerState extends State<AppDrawer> {
     final username =
         await widget.sessionService.getUsername();
 
-    if (username == null) return;
+    if (!mounted || username == null) return;
 
     setState(() {
       userText = username;
@@ -68,7 +68,9 @@ class _AppDrawerState extends State<AppDrawer> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const Statistics(),
+                      builder: (_) => Statistics(
+                        sessionService: widget.sessionService,
+                      ),
                     ),
                   );
                 },

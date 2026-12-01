@@ -11,11 +11,18 @@ import '../widgets/periodic_income_selector.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
 
-import '../services/dummy_session_service.dart';
+import '../services/database_session_service.dart';
+import '../services/session_service.dart';
+import '../services/saving_service.dart';
 import 'principal.dart';
 
 class Savings extends StatefulWidget {
-  const Savings({super.key});
+  final SessionService? sessionService;
+
+  const Savings({
+    super.key,
+    this.sessionService,
+  });
 
   @override
   State<Savings> createState() => _SavingsState();
@@ -23,14 +30,32 @@ class Savings extends StatefulWidget {
 
 class _SavingsState extends State<Savings> {
 
+  late final SessionService _sessionService;
+
+  late final SavingService _savingService;
+
+  bool isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _sessionService =
+        widget.sessionService ?? DatabaseSessionService();
+
+    _savingService = SavingService(
+      sessionService: _sessionService,
+    );
+  }
+
   final TextEditingController conceptController =
-      TextEditingController();
+  TextEditingController();
 
   final TextEditingController objectiveController =
-      TextEditingController();
+  TextEditingController();
 
   final TextEditingController automaticController =
-      TextEditingController();
+  TextEditingController();
 
   int? periodicQuantity;
   String? periodicUnit;
@@ -45,81 +70,85 @@ class _SavingsState extends State<Savings> {
 
   // CANCELAR
   void _handleCancel() {
+    if (isSaving) return;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => const Principal(),
+        builder: (context) =>
+            Principal(
+              sessionService: _sessionService,
+            ),
       ),
     );
   }
 
   // CONFIRMAR
-  void _handleConfirm() {
+  Future<void> _handleConfirm() async {
+    if (isSaving) return;
 
-    if (conceptController.text.trim().isEmpty ||
-        objectiveController.text.trim().isEmpty ||
-        automaticController.text.trim().isEmpty ||
-        periodicQuantity == null ||
-        periodicUnit == null) {
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+      await _savingService.registerSaving(
+        concept: conceptController.text,
+        objective: objectiveController.text,
+        automatic: automaticController.text,
+        periodicQuantity: periodicQuantity,
+        periodicUnit: periodicUnit,
+      );
+
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Completa todos los campos.',
+            'Ahorro registrado correctamente.',
           ),
         ),
       );
 
-      return;
-    }
-
-    final objective =
-        double.tryParse(objectiveController.text);
-
-    final automatic =
-        double.tryParse(automaticController.text);
-
-    if (objective == null ||
-        automatic == null ||
-        objective <= 0 ||
-        automatic <= 0) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              Principal(
+                sessionService: _sessionService,
+              ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Ingresa cantidades numéricas válidas.',
+            e.toString().replaceFirst('Exception: ', ''),
           ),
         ),
       );
-
-      return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
     }
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Datos del ahorro confirmados.',
-        ),
-      ),
-    );
-
-    // Aquí posteriormente conectaremos
-    // el registro con la base de datos.
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       backgroundColor: AppColors.background,
 
       drawer: AppDrawer(
-        sessionService: DummySessionService(),
+        sessionService: _sessionService,
       ),
 
       body: Builder(
         builder: (context) {
-
           return Column(
             children: [
 
@@ -141,7 +170,7 @@ class _SavingsState extends State<Savings> {
 
                     child: Column(
                       crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      CrossAxisAlignment.start,
 
                       children: [
 
@@ -170,7 +199,7 @@ class _SavingsState extends State<Savings> {
                           label: 'Cantidad Objetivo',
                           controller: objectiveController,
                           keyboardType:
-                              const TextInputType.numberWithOptions(
+                          const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                         ),
@@ -182,7 +211,7 @@ class _SavingsState extends State<Savings> {
                           label: 'Apartado Automático',
                           controller: automaticController,
                           keyboardType:
-                              const TextInputType.numberWithOptions(
+                          const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
                         ),
@@ -192,7 +221,7 @@ class _SavingsState extends State<Savings> {
                         // CONSTANCIA
                         PeriodicIncomeSelector(
                           label:
-                              'Constancia de Apartado Automático',
+                          'Constancia de Apartado Automático',
                           onChanged: (quantity, unit) {
                             periodicQuantity = quantity;
                             periodicUnit = unit;
@@ -204,11 +233,11 @@ class _SavingsState extends State<Savings> {
                         // BOTONES
                         Row(
                           mainAxisAlignment:
-                              MainAxisAlignment.center,
+                          MainAxisAlignment.center,
                           children: [
 
                             PrimaryButton(
-                              text: 'Confirmar',
+                              text: isSaving ? 'Guardando...' : 'Confirmar',
                               onPressed: _handleConfirm,
                             ),
 

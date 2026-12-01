@@ -15,11 +15,16 @@ import '../widgets/app_date_picker.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
 
-import '../services/dummy_session_service.dart';
+import '../services/database_session_service.dart';
+import '../services/session_service.dart';
+import '../services/statistics_service.dart';
 
 class Statistics extends StatefulWidget {
+  final SessionService? sessionService;
+
   const Statistics({
     super.key,
+    this.sessionService,
   });
 
   @override
@@ -29,6 +34,24 @@ class Statistics extends StatefulWidget {
 
 class _StatisticsState
     extends State<Statistics> {
+
+  late final SessionService _sessionService;
+
+  late final StatisticsService _statisticsService;
+
+  bool isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _sessionService =
+        widget.sessionService ?? DatabaseSessionService();
+
+    _statisticsService = StatisticsService(
+      sessionService: _sessionService,
+    );
+  }
 
   DateTime? startDate;
 
@@ -58,22 +81,76 @@ class _StatisticsState
     super.dispose();
   }
 
-  void _handleConfirm() {
+  Future<void> _handleConfirm() async {
+    if (isLoading) return;
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Las estadísticas se implementarán después',
+    setState(() {
+      isLoading = true;
+
+      incomeController.clear();
+      expenseController.clear();
+      balanceController.clear();
+    });
+
+    try {
+      final data =
+      await _statisticsService.getStatistics(
+        startDate: startDate,
+        endDate: endDate,
+      );
+
+      if (!mounted) return;
+
+      if (startDate?.year != data.startDate.year ||
+          startDate?.month != data.startDate.month ||
+          startDate?.day != data.startDate.day ||
+          endDate?.year != data.endDate.year ||
+          endDate?.month != data.endDate.month ||
+          endDate?.day != data.endDate.day) {
+        return;
+      }
+
+      setState(() {
+        incomeController.text =
+        '\$${data.totalIncome.toStringAsFixed(2)}';
+
+        expenseController.text =
+        '\$${data.totalExpenses.toStringAsFixed(2)}';
+
+        balanceController.text =
+        '\$${data.balance.toStringAsFixed(2)}';
+      });
+
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
         ),
-      ),
-    );
+      );
+
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    }
   }
 
   void _handleCancel() {
+    if (isLoading) return;
+
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const Principal()),
+      MaterialPageRoute(
+        builder: (context) => Principal(
+          sessionService: _sessionService,
+        ),
+      ),
     );
   }
 
@@ -85,8 +162,7 @@ class _StatisticsState
           AppColors.background,
 
       drawer: AppDrawer(
-        sessionService:
-            DummySessionService(),
+        sessionService: _sessionService,
       ),
 
       body: Builder(
@@ -141,12 +217,13 @@ class _StatisticsState
                         label:
                             'Fecha de Inicio',
 
-                        onChanged:
-                            (date) {
-
+                        onChanged: (date) {
                           setState(() {
-                            startDate =
-                                date;
+                            startDate = date;
+
+                            incomeController.clear();
+                            expenseController.clear();
+                            balanceController.clear();
                           });
                         },
                       ),
@@ -159,12 +236,13 @@ class _StatisticsState
                         label:
                             'Fecha de Fin',
 
-                        onChanged:
-                            (date) {
-
+                        onChanged: (date) {
                           setState(() {
-                            endDate =
-                                date;
+                            endDate = date;
+
+                            incomeController.clear();
+                            expenseController.clear();
+                            balanceController.clear();
                           });
                         },
                       ),
@@ -223,11 +301,8 @@ class _StatisticsState
                         children: [
 
                           PrimaryButton(
-                            text:
-                                'Confirmar',
-
-                            onPressed:
-                                _handleConfirm,
+                            text: isLoading ? 'Consultando...' : 'Confirmar',
+                            onPressed: _handleConfirm,
                           ),
 
                           const SizedBox(

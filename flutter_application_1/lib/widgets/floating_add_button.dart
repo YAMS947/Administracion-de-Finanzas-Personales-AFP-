@@ -7,10 +7,14 @@ import '../screens/income.dart';
 import '../screens/expenses.dart';
 import '../screens/savings.dart';
 import '../screens/budgets.dart';
+import '../services/session_service.dart';
 
 class FloatingAddButton extends StatefulWidget {
+  final SessionService? sessionService;
+
   const FloatingAddButton({
     super.key,
+    this.sessionService,
   });
 
   @override
@@ -69,7 +73,9 @@ class _FloatingAddButtonState
                     _buildMenuButton(
                       context,
                       text: 'Ahorro',
-                      screen: const Savings(),
+                      screen: Savings(
+                        sessionService: widget.sessionService,
+                      ),
                     ),
                     const SizedBox(height: 15),
                     _buildMenuButton(

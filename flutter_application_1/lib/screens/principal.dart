@@ -11,145 +11,89 @@ import '../widgets/app_input.dart';
 import '../widgets/recent_items_section.dart';
 
 import '../services/database_session_service.dart';
-import '../services/income_service.dart';
-import '../services/expense_service.dart';
-
+import '../services/principal_service.dart';
+import '../services/session_service.dart';
 import '../models/record_list_item.dart';
-import '../models/record_section.dart';
 
 class Principal extends StatefulWidget {
-  const Principal({super.key});
+  final SessionService? sessionService;
+
+  const Principal({
+    super.key,
+    this.sessionService,
+  });
 
   @override
   State<Principal> createState() => _PrincipalState();
 }
 
 class _PrincipalState extends State<Principal> {
-  final DatabaseSessionService _sessionService =
-      DatabaseSessionService();
 
-  final IncomeService _incomeService = IncomeService();
-  final ExpenseService _expenseService = ExpenseService();
+  late final SessionService _sessionService;
 
-  final TextEditingController dineroController =
-      TextEditingController(text: '\$0.00');
-
-  final TextEditingController gastosController =
-      TextEditingController(text: '\$0.00');
+  late final PrincipalService _principalService;
 
   String username = 'Usuario';
 
   List<RecordListItem> recentItems = [];
 
-  bool _isLoading = true;
+  bool isLoading = true;
+
+  String? errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadDashboard();
+
+    _sessionService =
+        widget.sessionService ?? DatabaseSessionService();
+
+    _principalService = PrincipalService(
+      sessionService: _sessionService,
+    );
+
+    _loadPrincipalData();
   }
 
-  Future<void> _loadDashboard() async {
+  Future<void> _loadPrincipalData() async {
     try {
-      // Obtener ingresos y gastos del usuario.
-      final incomes = await _incomeService.getIncomes();
-      final expenses = await _expenseService.getExpenses();
-
-      final name = await _sessionService.getUsername();
-
-      // Calcular total de ingresos.
-      final double totalIncome = incomes.fold<double>(
-        0.0,
-        (total, item) => total + item.amount,
-      );
-
-      // Calcular total de gastos.
-      final double totalExpenses = expenses.fold<double>(
-        0.0,
-        (total, item) => total + item.amount,
-      );
-
-      // Calcular gastos del día.
-      final today = DateTime.now();
-
-      final double expensesToday = expenses
-          .where((item) =>
-              item.date.year == today.year &&
-              item.date.month == today.month &&
-              item.date.day == today.day)
-          .fold<double>(
-            0.0,
-            (total, item) => total + item.amount,
-          );
-
-      // Crear lista de movimientos.
-      final List<MapEntry<DateTime, RecordListItem>> movements = [];
-
-      for (final income in incomes) {
-        movements.add(
-          MapEntry(
-            income.date,
-            RecordListItem(
-              id: income.id ?? 0,
-              concept: income.concept,
-              amount: income.amount,
-              section: RecordSection.incomes,
-            ),
-          ),
-        );
-      }
-
-      for (final expense in expenses) {
-        movements.add(
-          MapEntry(
-            expense.date,
-            RecordListItem(
-              id: expense.id ?? 0,
-              concept: expense.concept,
-              amount: expense.amount,
-              section: RecordSection.expenses,
-            ),
-          ),
-        );
-      }
-
-      // Ordenar movimientos del más reciente al más antiguo.
-      movements.sort(
-        (a, b) => b.key.compareTo(a.key),
-      );
+      final data =
+      await _principalService.getPrincipalData();
 
       if (!mounted) return;
 
       setState(() {
-        username = name ?? 'Usuario';
+        username = data.username;
 
         dineroController.text =
-            '\$${(totalIncome - totalExpenses).toStringAsFixed(2)}';
+        '\$${data.balance.toStringAsFixed(2)}';
 
         gastosController.text =
-            '\$${expensesToday.toStringAsFixed(2)}';
+        '\$${data.todayExpenses.toStringAsFixed(2)}';
 
-        recentItems = movements
-            .take(4)
-            .map((movement) => movement.value)
-            .toList();
+        recentItems = data.recentItems;
 
-        _isLoading = false;
+        errorMessage = null;
+
+        isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _isLoading = false;
-      });
+        errorMessage =
+        'No se pudieron cargar los datos financieros';
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error al cargar los movimientos: $e'),
-        ),
-      );
+        isLoading = false;
+      });
     }
   }
+
+  final TextEditingController dineroController =
+  TextEditingController(text: '\$0.00');
+
+  final TextEditingController gastosController =
+  TextEditingController(text: '\$0.00');
 
   @override
   void dispose() {
@@ -160,8 +104,10 @@ class _PrincipalState extends State<Principal> {
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor:
+          AppColors.background,
 
       drawer: AppDrawer(
         sessionService: _sessionService,
@@ -169,57 +115,81 @@ class _PrincipalState extends State<Principal> {
 
       body: Builder(
         builder: (context) {
+
           return Stack(
             children: [
+
               Column(
                 children: [
+
                   AppHeader(
                     onMenuPressed: () {
-                      Scaffold.of(context).openDrawer();
+                      Scaffold.of(context)
+                          .openDrawer();
                     },
                   ),
 
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding:
+                          const EdgeInsets.all(
+                        24,
+                      ),
 
                       child: Column(
                         children: [
+
                           Center(
                             child: Text(
                               '¡Hola De Nuevo $username!',
-                              style: AppTextStyles.bold.copyWith(
+
+                              style: AppTextStyles
+                                  .bold
+                                  .copyWith(
                                 fontSize: 24,
-                                color: AppColors.titleText,
+
+                                color: AppColors
+                                    .titleText,
                               ),
                             ),
                           ),
 
-                          const SizedBox(height: 24),
-
+                          const SizedBox(
+                            height: 24,
+                          ),
+// Dinero actual
                           AppInput(
                             label: 'Dinero Actual',
                             controller: dineroController,
                             readOnly: true,
                           ),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(
+                            height: 20,
+                          ),
 
+// Gastos de hoy
                           AppInput(
                             label: 'Gastos De Hoy',
                             controller: gastosController,
                             readOnly: true,
                           ),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(
+                            height: 20,
+                          ),
 
-                          if (_isLoading)
+                          // Movimientos recientes
+                          if (isLoading)
                             const CircularProgressIndicator()
+                          else if (errorMessage != null)
+                            Text(errorMessage!)
                           else
                             RecentItemsSection(
                               title: 'Movimientos Recientes',
                               items: recentItems,
                             ),
+
                         ],
                       ),
                     ),
@@ -232,7 +202,10 @@ class _PrincipalState extends State<Principal> {
               Positioned(
                 bottom: 85,
                 right: 15,
-                child: FloatingAddButton(),
+
+                child: FloatingAddButton(
+                  sessionService: _sessionService,
+                ),
               ),
             ],
           );
