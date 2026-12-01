@@ -11,10 +11,16 @@ import '../widgets/app_input.dart';
 import '../widgets/recent_items_section.dart';
 
 import '../services/dummy_session_service.dart';
+import '../services/principal_service.dart';
+import '../services/session_service.dart';
+import '../models/record_list_item.dart';
 
 class Principal extends StatefulWidget {
+  final SessionService? sessionService;
+
   const Principal({
     super.key,
+    this.sessionService,
   });
 
   @override
@@ -22,6 +28,66 @@ class Principal extends StatefulWidget {
 }
 
 class _PrincipalState extends State<Principal> {
+
+  late final SessionService _sessionService;
+
+  late final PrincipalService _principalService;
+
+  String username = 'Usuario';
+
+  List<RecordListItem> recentItems = [];
+
+  bool isLoading = true;
+
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _sessionService =
+        widget.sessionService ?? DummySessionService();
+
+    _principalService = PrincipalService(
+      sessionService: _sessionService,
+    );
+
+    _loadPrincipalData();
+  }
+
+  Future<void> _loadPrincipalData() async {
+    try {
+      final data =
+      await _principalService.getPrincipalData();
+
+      if (!mounted) return;
+
+      setState(() {
+        username = data.username;
+
+        dineroController.text =
+        '\$${data.balance.toStringAsFixed(2)}';
+
+        gastosController.text =
+        '\$${data.todayExpenses.toStringAsFixed(2)}';
+
+        recentItems = data.recentItems;
+
+        errorMessage = null;
+
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage =
+        'No se pudieron cargar los datos financieros';
+
+        isLoading = false;
+      });
+    }
+  }
 
   final TextEditingController dineroController =
   TextEditingController(text: '\$0.00');
@@ -44,8 +110,7 @@ class _PrincipalState extends State<Principal> {
           AppColors.background,
 
       drawer: AppDrawer(
-        sessionService:
-            DummySessionService(),
+        sessionService: _sessionService,
       ),
 
       body: Builder(
@@ -76,7 +141,7 @@ class _PrincipalState extends State<Principal> {
 
                           Center(
                             child: Text(
-                              '¡Hola De Nuevo {usuario}!',
+                              '¡Hola De Nuevo $username!',
 
                               style: AppTextStyles
                                   .bold
@@ -115,10 +180,15 @@ class _PrincipalState extends State<Principal> {
                           ),
 
                           // Movimientos recientes
-                          const RecentItemsSection(
-                            title: 'Movimientos Recientes',
-                            items: [],
-                          ),
+                          if (isLoading)
+                            const CircularProgressIndicator()
+                          else if (errorMessage != null)
+                            Text(errorMessage!)
+                          else
+                            RecentItemsSection(
+                              title: 'Movimientos Recientes',
+                              items: recentItems,
+                            ),
 
                         ],
                       ),
@@ -133,8 +203,9 @@ class _PrincipalState extends State<Principal> {
                 bottom: 85,
                 right: 15,
 
-                child:
-                    FloatingAddButton(),
+                child: FloatingAddButton(
+                  sessionService: _sessionService,
+                ),
               ),
             ],
           );

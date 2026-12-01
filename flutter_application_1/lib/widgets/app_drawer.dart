@@ -69,7 +69,9 @@ class _AppDrawerState extends State<AppDrawer> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const Statistics(),
+                      builder: (_) => Statistics(
+                        sessionService: widget.sessionService,
+                      ),
                     ),
                   );
                 },
