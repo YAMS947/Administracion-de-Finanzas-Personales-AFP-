@@ -13,8 +13,8 @@ import '../widgets/secondary_button.dart';
 import '../widgets/periodic_income_selector.dart';
 import '../widgets/type_selector.dart';
 
-import '../services/dummy_session_service.dart';
-import '../database/database_helper.dart';
+import '../services/database_session_service.dart';
+import '../services/income_service.dart';
 
 class Income extends StatefulWidget {
   const Income({super.key});
@@ -24,25 +24,55 @@ class Income extends StatefulWidget {
 }
 
 class _IncomeState extends State<Income> {
+  final DatabaseSessionService _sessionService =
+      DatabaseSessionService();
 
-  // Usuario de prueba
-  final int userId = 1;
+  final IncomeService _incomeService = IncomeService();
 
-  // Controladores de los campos
   final TextEditingController conceptController =
       TextEditingController();
 
   final TextEditingController amountController =
       TextEditingController();
 
-  // Datos de periodicidad
+  int? userId;
+
   int? periodicQuantity;
   String? periodicUnit;
 
-  // Tipo de ingreso seleccionado
   int? selectedTypeId;
 
   bool isSaving = false;
+  bool isLoadingUser = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  // Obtener el usuario de la sesión.
+  Future<void> _loadUser() async {
+    try {
+      final currentUserId =
+          await _sessionService.getUserId();
+
+      if (!mounted) return;
+
+      setState(() {
+        userId = currentUserId;
+        isLoadingUser = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingUser = false;
+      });
+
+      showMessage('Error al obtener la sesión.');
+    }
+  }
 
   @override
   void dispose() {
@@ -51,7 +81,7 @@ class _IncomeState extends State<Income> {
     super.dispose();
   }
 
-  // Mostrar mensajes
+  // Mostrar mensajes.
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -60,89 +90,45 @@ class _IncomeState extends State<Income> {
     );
   }
 
-  // Guardar ingreso
+  // Guardar ingreso mediante el servicio.
   Future<void> saveIncome() async {
-
-    // Validar campos vacíos
-    if (conceptController.text.trim().isEmpty ||
-        amountController.text.trim().isEmpty ||
-        selectedTypeId == null) {
-
-      showMessage(
-        'Completa todos los campos y selecciona un tipo de ingreso.',
-      );
-
-      return;
-    }
-
-    // Validar cantidad
-    final amount = double.tryParse(
-      amountController.text.trim().replaceAll(',', '.'),
-    );
-
-    if (amount == null || amount <= 0) {
-      showMessage('Ingresa una cantidad válida.');
-      return;
-    }
-
     if (isSaving) return;
+
+    if (userId == null) {
+      showMessage('No hay una sesión activa.');
+      return;
+    }
 
     setState(() {
       isSaving = true;
     });
 
     try {
-
-      final db = DatabaseHelper.instance;
-
-      int? recurrenceId;
-
-      // Guardar periodicidad cuando exista
-      if (periodicQuantity != null &&
-          periodicUnit != null) {
-
-        recurrenceId = await db.insert(
-          'recurrencias',
-          {
-            'concepto': conceptController.text.trim(),
-            'cantidad': amount,
-            'cantidad_intervalo': periodicQuantity,
-            'unidad_intervalo': periodicUnit,
-            'activo': 1,
-            'tipo_movimiento': 'ingreso',
-            'tipo_id': selectedTypeId,
-            'usuario_id': userId,
-          },
-        );
-      }
-
-      // Guardar ingreso
-      await db.insert(
-        'ingresos',
-        {
-          'concepto': conceptController.text.trim(),
-          'cantidad': amount,
-          'fecha': DateTime.now().toIso8601String(),
-          'tipo_ingreso_id': selectedTypeId,
-          'recurrencia_id': recurrenceId,
-          'usuario_id': userId,
-        },
+      final error = await _incomeService.createIncome(
+        concept: conceptController.text,
+        amount: amountController.text,
+        incomeTypeId: selectedTypeId,
+        periodicQuantity: periodicQuantity,
+        periodicUnit: periodicUnit,
       );
 
       if (!mounted) return;
 
+      if (error != null) {
+        showMessage(error);
+        return;
+      }
+
       showMessage('¡Ingreso registrado correctamente!');
 
-      Navigator.pop(context);
+      Navigator.pop(context, true);
 
     } catch (e) {
-
       if (!mounted) return;
 
       showMessage('Error al guardar el ingreso: $e');
 
     } finally {
-
       if (mounted) {
         setState(() {
           isSaving = false;
@@ -151,45 +137,44 @@ class _IncomeState extends State<Income> {
     }
   }
 
-  // Cancelar registro
+  // Cancelar registro.
   void cancelIncome() {
     if (isSaving) return;
+
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       backgroundColor: AppColors.background,
 
       drawer: AppDrawer(
-        sessionService: DummySessionService(),
+        sessionService: _sessionService,
       ),
 
       body: Builder(
         builder: (context) {
-
           return Column(
             children: [
-
-              // Encabezado
+              // Encabezado.
               AppHeader(
                 onMenuPressed: () {
                   Scaffold.of(context).openDrawer();
                 },
               ),
 
-              // Formulario
+              // Formulario.
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
 
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
+                    crossAxisAlignment:
+                        CrossAxisAlignment.stretch,
 
-                      // Título
+                    children: [
+                      // Título.
                       Center(
                         child: Text(
                           'Registrar Ingreso',
@@ -202,92 +187,97 @@ class _IncomeState extends State<Income> {
 
                       const SizedBox(height: 24),
 
-                      // Concepto del ingreso
-                      AppInput(
-                        label: 'Concepto del ingreso',
-                        controller: conceptController,
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Cantidad del ingreso
-                      AppInput(
-                        label: 'Cantidad del ingreso',
-                        controller: amountController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
-                          decimal: true,
+                      if (isLoadingUser)
+                        const Center(
+                          child: CircularProgressIndicator(),
+                        )
+                      else if (userId == null)
+                        const Center(
+                          child: Text(
+                            'No hay un usuario con sesión activa.',
+                          ),
+                        )
+                      else ...[
+                        // Concepto del ingreso.
+                        AppInput(
+                          label: 'Concepto del ingreso',
+                          controller: conceptController,
                         ),
-                      ),
 
-                      const SizedBox(height: 18),
+                        const SizedBox(height: 18),
 
-                      // Ingreso periódico
-                      PeriodicIncomeSelector(
-                        label: 'Ingreso periódico',
-                        onChanged: (quantity, unit) {
-
-                          setState(() {
-                            if (quantity > 0) {
-                              periodicQuantity = quantity;
-                              periodicUnit = unit;
-                            } else {
-                              periodicQuantity = null;
-                              periodicUnit = null;
-                            }
-                          });
-
-                        },
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Tipo de ingreso
-                      TypeSelector(
-                        label: 'Tipo de ingreso',
-                        userId: userId,
-                        mode: TypeSelectorMode.income,
-
-                        onChanged: (type) {
-                          setState(() {
-                            selectedTypeId = type.id;
-                          });
-                        },
-                      ),
-
-                      const SizedBox(height: 30),
-
-                      // Botones
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceEvenly,
-                        children: [
-
-                          PrimaryButton(
-                            text: isSaving
-                                ? 'Guardando...'
-                                : 'Confirmar',
-                            onPressed: isSaving
-                                ? () {}
-                                : saveIncome,
+                        // Cantidad del ingreso.
+                        AppInput(
+                          label: 'Cantidad del ingreso',
+                          controller: amountController,
+                          keyboardType:
+                              const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
+                        ),
 
-                          SecondaryButton(
-                            text: 'Cancelar',
-                            onPressed: cancelIncome,
-                          ),
+                        const SizedBox(height: 18),
 
-                        ],
-                      ),
+                        // Ingreso periódico.
+                        PeriodicIncomeSelector(
+                          label: 'Ingreso periódico',
+                          onChanged: (quantity, unit) {
+                            setState(() {
+                              if (quantity > 0) {
+                                periodicQuantity = quantity;
+                                periodicUnit = unit;
+                              } else {
+                                periodicQuantity = null;
+                                periodicUnit = null;
+                              }
+                            });
+                          },
+                        ),
 
+                        const SizedBox(height: 18),
+
+                        // Tipo de ingreso.
+                        TypeSelector(
+                          label: 'Tipo de ingreso',
+                          userId: userId!,
+                          mode: TypeSelectorMode.income,
+                          onChanged: (type) {
+                            setState(() {
+                              selectedTypeId = type.id;
+                            });
+                          },
+                        ),
+
+                        const SizedBox(height: 30),
+
+                        // Botones.
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.spaceEvenly,
+                          children: [
+                            PrimaryButton(
+                              text: isSaving
+                                  ? 'Guardando...'
+                                  : 'Confirmar',
+                              onPressed: isSaving
+                                  ? () {}
+                                  : saveIncome,
+                            ),
+
+                            SecondaryButton(
+                              text: 'Cancelar',
+                              onPressed: cancelIncome,
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
 
-              // Pie de página
+              // Pie de página.
               const AppFooter(),
-
             ],
           );
         },

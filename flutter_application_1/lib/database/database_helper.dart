@@ -2,7 +2,8 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DatabaseHelper {
-  static final DatabaseHelper instance = DatabaseHelper._internal();
+  static final DatabaseHelper instance =
+      DatabaseHelper._internal();
 
   static Database? _database;
 
@@ -28,20 +29,26 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
+
       onConfigure: (db) async {
         await db.execute(
           'PRAGMA foreign_keys = ON',
         );
       },
+
       onCreate: _onCreate,
+
+      onUpgrade: _onUpgrade,
     );
   }
 
+  // CREAR BASE DE DATOS
   Future<void> _onCreate(
     Database db,
     int version,
   ) async {
+
     await db.execute('''
       CREATE TABLE usuarios (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -179,14 +186,34 @@ class DatabaseHelper {
       )
     ''');
 
+    await _createSessionTable(db);
+  }
+
+  // CREAR TABLA DE SESION
+  Future<void> _createSessionTable(
+    Database db,
+  ) async {
+
     await db.execute('''
-      CREATE TABLE sesion (
+      CREATE TABLE IF NOT EXISTS sesion (
         id INTEGER PRIMARY KEY,
         usuario_id INTEGER NOT NULL,
         FOREIGN KEY(usuario_id)
           REFERENCES usuarios(id)
-      );
+      )
     ''');
+  }
+
+  // ACTUALIZAR BASE DE DATOS
+  Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+
+    if (oldVersion < 2) {
+      await _createSessionTable(db);
+    }
   }
 
   // INSERT
@@ -194,6 +221,7 @@ class DatabaseHelper {
     String table,
     Map<String, dynamic> values,
   ) async {
+
     final db = await database;
 
     return await db.insert(
@@ -206,6 +234,7 @@ class DatabaseHelper {
   Future<List<Map<String, dynamic>>> getAll(
     String table,
   ) async {
+
     final db = await database;
 
     return await db.query(table);
@@ -216,6 +245,7 @@ class DatabaseHelper {
     String table,
     int id,
   ) async {
+
     final db = await database;
 
     final result = await db.query(
@@ -238,6 +268,7 @@ class DatabaseHelper {
     int id,
     Map<String, dynamic> values,
   ) async {
+
     final db = await database;
 
     return await db.update(
@@ -253,6 +284,7 @@ class DatabaseHelper {
     String table,
     int id,
   ) async {
+
     final db = await database;
 
     return await db.delete(
@@ -264,9 +296,10 @@ class DatabaseHelper {
 
   // CONSULTA LIBRE
   Future<List<Map<String, dynamic>>> rawQuery(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
+
     final db = await database;
 
     return await db.rawQuery(
@@ -277,9 +310,10 @@ class DatabaseHelper {
 
   // INSERT LIBRE
   Future<int> rawInsert(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
+
     final db = await database;
 
     return await db.rawInsert(
@@ -290,9 +324,10 @@ class DatabaseHelper {
 
   // UPDATE LIBRE
   Future<int> rawUpdate(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
+
     final db = await database;
 
     return await db.rawUpdate(
@@ -303,9 +338,10 @@ class DatabaseHelper {
 
   // DELETE LIBRE
   Future<int> rawDelete(
-    String sql,
-    [List<dynamic>? arguments]
-  ) async {
+    String sql, [
+    List<dynamic>? arguments,
+  ]) async {
+
     final db = await database;
 
     return await db.rawDelete(
@@ -314,9 +350,15 @@ class DatabaseHelper {
     );
   }
 
+  // CERRAR BASE DE DATOS
   Future<void> close() async {
-    final db = await database;
 
-    await db.close();
+    if (_database == null) {
+      return;
+    }
+
+    await _database!.close();
+
+    _database = null;
   }
 }
