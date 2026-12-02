@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/app_header.dart';
@@ -30,24 +31,68 @@ class _BudgetsState extends State<Budgets> {
     super.dispose();
   }
 
-  void _handleConfirm() {
-    final concept = _conceptController.text.trim();
-    final amount = _amountController.text.trim();
+  String _formatDate(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
 
-    if (concept.isEmpty || amount.isEmpty || _durationDate == null) {
+  Future<void> _handleConfirm() async {
+    final concept = _conceptController.text.trim();
+    final amountText = _amountController.text.trim().replaceAll(',', '.');
+    final amount = double.tryParse(amountText);
+
+    if (concept.isEmpty ||
+        amountText.isEmpty ||
+        amount == null ||
+        amount <= 0 ||
+        _durationDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Completa Concepto, Cantidad y Duración del Presupuesto'),
+          content: Text(
+            'Completa Concepto, Cantidad válida y Duración del Presupuesto',
+          ),
         ),
       );
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Presupuesto "$concept" registrado'),
-      ),
-    );
+    try {
+      final now = DateTime.now();
+      await DatabaseHelper.instance.insert(
+        'presupuestos',
+        {
+          'concepto': concept,
+          'cantidad': amount,
+          'activo': 1,
+          'fecha_inicio': _formatDate(now),
+          'fecha_fin': _formatDate(_durationDate!),
+          'usuario_id': 1,
+        },
+      );
+
+      if (!mounted) return;
+
+      _conceptController.clear();
+      _amountController.clear();
+      setState(() {
+        _durationDate = null;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Presupuesto "$concept" registrado'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al guardar presupuesto: $e'),
+        ),
+      );
+    }
   }
 
   void _handleCancel() {
