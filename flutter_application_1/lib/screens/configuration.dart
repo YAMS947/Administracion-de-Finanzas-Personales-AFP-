@@ -11,7 +11,9 @@ import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
 
 import '../repositories/configuration_repository.dart';
+import '../services/database_session_service.dart';
 import '../services/dummy_session_service.dart';
+import 'login.dart';
 import 'principal.dart';
 
 class Configuration extends StatefulWidget {
@@ -29,6 +31,7 @@ class Configuration extends StatefulWidget {
 class _ConfigurationState extends State<Configuration> {
   final ConfigurationRepository _configurationRepository =
       ConfigurationRepository();
+  final DatabaseSessionService _sessionService = DatabaseSessionService();
 
   bool ingresos = false;
   bool gastos = false;
@@ -102,14 +105,27 @@ class _ConfigurationState extends State<Configuration> {
     }
   }
 
-  void _handleLogout() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Aquí conectaremos el cierre de sesión.',
+  Future<void> _handleLogout() async {
+    try {
+      await _sessionService.logout();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const Login(),
         ),
-      ),
-    );
+        (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo cerrar la sesión.'),
+        ),
+      );
+    }
   }
 
   @override
