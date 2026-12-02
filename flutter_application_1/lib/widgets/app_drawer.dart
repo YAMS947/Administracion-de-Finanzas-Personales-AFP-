@@ -92,21 +92,6 @@ class _AppDrawerState extends State<AppDrawer> {
 
               const SizedBox(height: 16),
 
-              // NOTIFICATIONS
-              AppDrawerButton(
-                text: 'Notifications',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const Notifications(),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 16),
-
               AppDrawerButton(
                 text: userText,
                 onPressed: () {
