@@ -77,11 +77,11 @@ class RecordDetailPopup extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        _label('Monto:'),
+        _label('Monto: \$${item.amount.toStringAsFixed(2)}'),
 
         _label('Fecha:'),
 
-        _label('Tipo:'),
+        _label('Tipo: Gasto'),
 
         _label('Recurrencia:'),
       ],
@@ -105,11 +105,11 @@ class RecordDetailPopup extends StatelessWidget {
 
         const SizedBox(height: 24),
 
-        _label('Monto:'),
+        _label('Monto: \$${item.amount.toStringAsFixed(2)}'),
 
         _label('Fecha:'),
 
-        _label('Tipo:'),
+        _label('Tipo: Ingreso'), 
 
         _label('Recurrencia:'),
       ],

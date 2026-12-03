@@ -6,6 +6,7 @@ class AppInput extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final TextInputType keyboardType;
+  final bool obscureText;
 
   const AppInput({
     super.key,
@@ -14,6 +15,7 @@ class AppInput extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.keyboardType = TextInputType.text,
+    this.obscureText = false,
   });
 
   @override
@@ -33,7 +35,6 @@ class AppInput extends StatelessWidget {
               color: textColor,
             ),
           ),
-
           const SizedBox(
             height: 6,
           ),
@@ -43,6 +44,7 @@ class AppInput extends StatelessWidget {
           readOnly: readOnly,
           onTap: onTap,
           keyboardType: keyboardType,
+          obscureText: obscureText,
           style: const TextStyle(
             fontFamily: 'Roboto',
             fontWeight: FontWeight.w400,

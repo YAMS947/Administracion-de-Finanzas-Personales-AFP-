@@ -26,8 +26,29 @@ class Login extends StatefulWidget {
       _LoginState();
 }
 
-class _LoginState
-    extends State<Login> {
+class _LoginState extends State<Login> {
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    final hasSession =
+        await DatabaseSessionService().hasSession();
+
+    if (!mounted) return;
+
+    if (hasSession) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const Principal(),
+        ),
+      );
+    }
+  }
 
   bool _isLoginTab = true;
 
@@ -54,6 +75,7 @@ class _LoginState
   final TextEditingController
       _repeatPasswordController =
           TextEditingController();
+  
 
   @override
   void dispose() {
@@ -267,6 +289,7 @@ class _LoginState
             children: [
 
               AppHeader(
+                enabled: false,
                 onMenuPressed: () {
 
                   Scaffold.of(
@@ -401,6 +424,8 @@ class _LoginState
 
                             controller:
                                 _passwordController,
+
+                            obscureText: true,
                           ),
                         ]
                       else
@@ -443,6 +468,7 @@ class _LoginState
 
                             controller:
                                 _registerPasswordController,
+                            obscureText: true,
                           ),
 
                           const SizedBox(
@@ -455,6 +481,7 @@ class _LoginState
 
                             controller:
                                 _repeatPasswordController,
+                            obscureText: true,
                           ),
                         ],
 
@@ -495,7 +522,9 @@ class _LoginState
                 ),
               ),
 
-              const AppFooter(),
+              const AppFooter(
+                enabled: false,
+              ),
             ],
           );
         },

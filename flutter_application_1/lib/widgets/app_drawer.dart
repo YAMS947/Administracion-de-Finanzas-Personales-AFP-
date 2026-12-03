@@ -4,7 +4,7 @@ import '../screens/configuration.dart';
 import '../screens/login.dart';
 import '../screens/statistics.dart';
 import '../screens/administration.dart';
-import '../screens/notifications.dart';
+
 
 import '../theme/app_colors.dart';
 
