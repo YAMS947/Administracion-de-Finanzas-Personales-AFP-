@@ -9,7 +9,6 @@ import '../widgets/app_drawer.dart';
 import '../widgets/app_input.dart';
 
 import '../widgets/primary_button.dart';
-import '../widgets/secondary_button.dart';
 
 import '../services/database_session_service.dart';
 import '../services/auth_service.dart';
@@ -245,18 +244,6 @@ class _LoginState extends State<Login> {
     if (!mounted) {
       return;
     }
-
-    Navigator.pushReplacement(
-      context,
-
-      MaterialPageRoute(
-        builder: (_) =>
-            const Principal(),
-      ),
-    );
-  }
-
-  void _handleCancel() {
 
     Navigator.pushReplacement(
       context,
@@ -508,13 +495,6 @@ class _LoginState extends State<Login> {
                             width: 16,
                           ),
 
-                          SecondaryButton(
-                            text:
-                                'Cancelar',
-
-                            onPressed:
-                                _handleCancel,
-                          ),
                         ],
                       ),
                     ],

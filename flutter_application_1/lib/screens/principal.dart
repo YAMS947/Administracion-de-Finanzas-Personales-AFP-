@@ -27,7 +27,8 @@ class Principal extends StatefulWidget {
   State<Principal> createState() => _PrincipalState();
 }
 
-class _PrincipalState extends State<Principal> {
+class _PrincipalState extends State<Principal>
+   with WidgetsBindingObserver {
 
   late final SessionService _sessionService;
 
@@ -45,44 +46,63 @@ class _PrincipalState extends State<Principal> {
   void initState() {
     super.initState();
 
+    WidgetsBinding.instance.addObserver(this);
+
     _sessionService =
-        widget.sessionService ?? DatabaseSessionService();
+        widget.sessionService ??
+        DatabaseSessionService();
 
     _principalService = PrincipalService(
       sessionService: _sessionService,
     );
 
     _loadPrincipalData();
-  }
+    }
 
   Future<void> _loadPrincipalData() async {
+
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
     try {
+
       final data =
-      await _principalService.getPrincipalData();
+          await _principalService
+              .getPrincipalData();
 
       if (!mounted) return;
 
       setState(() {
-        username = data.username;
+
+        username =
+            data.username;
 
         dineroController.text =
-        '\$${data.balance.toStringAsFixed(2)}';
+            '\$${data.balance.toStringAsFixed(2)}';
 
         gastosController.text =
-        '\$${data.todayExpenses.toStringAsFixed(2)}';
+            '\$${data.todayExpenses.toStringAsFixed(2)}';
 
-        recentItems = data.recentItems;
+        recentItems =
+            data.recentItems;
 
         errorMessage = null;
 
         isLoading = false;
       });
+
     } catch (e) {
+
       if (!mounted) return;
 
       setState(() {
+
         errorMessage =
-        'No se pudieron cargar los datos financieros';
+            'No se pudieron cargar los datos financieros';
 
         isLoading = false;
       });
@@ -97,10 +117,27 @@ class _PrincipalState extends State<Principal> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance
+      .removeObserver(this);
+
     dineroController.dispose();
+
     gastosController.dispose();
+
     super.dispose();
   }
+
+  @override
+    void didChangeAppLifecycleState(
+      AppLifecycleState state,
+    ) {
+
+      if (state ==
+          AppLifecycleState.resumed) {
+
+        _loadPrincipalData();
+      }
+    }
 
   @override
   Widget build(BuildContext context) {
@@ -205,6 +242,9 @@ class _PrincipalState extends State<Principal> {
 
                 child: FloatingAddButton(
                   sessionService: _sessionService,
+                  onRefresh: () {
+                    _loadPrincipalData();
+                  },
                 ),
               ),
             ],

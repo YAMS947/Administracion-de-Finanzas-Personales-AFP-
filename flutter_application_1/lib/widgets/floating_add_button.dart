@@ -12,9 +12,12 @@ import '../services/session_service.dart';
 class FloatingAddButton extends StatefulWidget {
   final SessionService? sessionService;
 
+  final VoidCallback? onRefresh;
+
   const FloatingAddButton({
     super.key,
     this.sessionService,
+    this.onRefresh,
   });
 
   @override
@@ -115,17 +118,25 @@ class _FloatingAddButtonState
       width: double.infinity,
       height: 55,
       child: OutlinedButton(
-        onPressed: () {
+        onPressed: () async {
+
           setState(() {
             isOpen = false;
           });
 
-          Navigator.push(
+          final result =
+              await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => screen,
             ),
           );
+
+          if (result == true) {
+
+            widget.onRefresh?.call();
+
+          }
         },
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.principalContainer,
