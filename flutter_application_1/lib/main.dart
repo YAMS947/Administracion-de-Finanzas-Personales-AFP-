@@ -1,20 +1,48 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MainApp());
+import 'database/database_helper.dart';
+
+import 'screens/principal.dart';
+import 'screens/login.dart';
+
+import 'services/database_session_service.dart';
+
+void main() async {
+
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await DatabaseHelper.instance.database;
+
+  final sessionService = DatabaseSessionService();
+
+  final hasSession =
+      await sessionService.hasSession();
+
+  runApp(
+    MainApp(
+      hasSession: hasSession,
+    ),
+  );
 }
 
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+
+  final bool hasSession;
+
+  const MainApp({
+    super.key,
+    required this.hasSession,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: Text('Hello World!'),
-        ),
-      ),
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+
+      home: hasSession
+          ? const Principal()
+          : const Login(),
     );
   }
 }
